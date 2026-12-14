@@ -1,0 +1,115 @@
+// First-run content. After the first start, everything lives in data/content.json and is edited from /admin.
+const v = (name) => ({ type: 'video', src: `/uploads/${name}.mp4`, poster: `/uploads/${name}.jpg` });
+
+export const SEED = {
+  site: {
+    name: 'WebAries',
+    tagline: 'Grow your business online',
+    phone: '+91 79860 49301',
+    whatsapp: '917986049301',
+    whatsappText: "Hi WebAries, I'd like to grow my brand online.",
+    email: '',
+    city: 'Chandigarh',
+    region: 'Punjab & Haryana, India',
+    hours: 'Mon–Sat, 10:00–19:00',
+    socials: { instagram: '', facebook: '', youtube: '', linkedin: '' },
+  },
+  hero: {
+    title: 'Video, ads and websites for brands in *Chandigarh*.',
+    statement: 'One team shoots the reel, runs the ad and builds the site it sends people to.',
+    sub: 'WebAries shoots and edits your reels, runs your Meta and Google ads, and builds the website they send people to. One team, from the first frame to the first customer.',
+    primaryLabel: 'Chat on WhatsApp',
+    secondaryLabel: 'See the work',
+    video: { type: 'video', src: '', poster: '', scrub: '' },
+    beats: [
+      { title: 'We shoot and edit.', text: 'Reels, Shorts, brand films and 3D motion, cut for the first second of attention.' },
+      { title: 'We run the ads.', text: 'Meta, Google and YouTube campaigns, SEO and your Google Business Profile, tuned every week.' },
+      { title: 'We build the site.', text: 'Fast business sites, landing pages and stores, with the motion your brand deserves.' },
+    ],
+  },
+  services: [
+    {
+      id: 'video', name: 'Video', title: 'Video production & editing',
+      text: 'We plan, shoot and edit content made for feeds: reels, Shorts, promos and brand films.',
+      items: ['Professional video editing', 'Reels & YouTube Shorts', 'Promotional & brand videos', 'Video shoots & creative production'],
+      options: [
+        { label: 'Reels', media: v('reel-muscle-2d') },
+        { label: '3D motion', media: v('reel-rwa-3d') },
+        { label: 'Shorts', media: v('reel-testosterone') },
+      ],
+    },
+    {
+      id: 'marketing', name: 'Marketing', title: 'Digital marketing',
+      text: 'Ads, social and search run as one plan, so every reel and post has people to reach.',
+      items: ['Social media management', 'Meta, Google & YouTube Ads', 'SEO & Google Business Profile', 'Content planning & posting'],
+      options: [
+        { label: 'Ad creative', media: v('shot-mobile') },
+        { label: 'Explainers', media: v('reel-muscle-explainer') },
+      ],
+    },
+    {
+      id: 'web', name: 'Web', title: 'Web development',
+      text: 'Business sites, landing pages and e-commerce stores, built fast and animated with care.',
+      items: ['Modern business websites', 'Landing pages & e-commerce', 'Animated & interactive 3D sites', 'Custom web experiences'],
+      options: [
+        { label: 'Product reveal', media: v('shot-laptop') },
+        { label: 'Platform', media: v('shot-blockchain') },
+      ],
+    },
+    {
+      id: 'design', name: 'Design', title: 'Creative design',
+      text: 'Posts, ad creatives and brand visuals that look like one brand everywhere they appear.',
+      items: ['Social media posts', 'Ad & marketing creatives', 'Branding visuals', 'Promotional graphics'],
+      options: [
+        { label: '3D visuals', media: v('shot-gold') },
+        { label: 'Motion design', media: v('shot-token') },
+      ],
+    },
+  ],
+  work: [
+    { id: 'bitronix-3d', title: 'Bitronix AI launch reel', client: 'Bitronix AI', kind: '3D brand reel', category: 'Video', year: 2026, media: v('reel-rwa-3d'), desc: 'A cinematic 3D reel explaining real-world assets on-chain: gold, treasuries and tokens.', stats: [], reel: true, published: true },
+    { id: 'bitronix-2d', title: 'Bitronix AI, 2D cut', client: 'Bitronix AI', kind: 'Motion graphics', category: 'Video', year: 2026, media: v('reel-rwa-2d'), desc: 'A flat 2D version of the same story, built for fast feeds and paid placements.', stats: [], reel: true, published: true },
+    { id: 'muscle-comeback', title: 'Muscle Comeback', client: 'Vaxu Anatomy', kind: 'Character reel', category: 'Video', year: 2026, media: v('reel-muscle-2d'), desc: 'A mascot-led fitness reel with cut-out character animation and a hook in the first second.', stats: [], reel: true, published: true },
+    { id: 'recover-fast', title: 'Recover Fast', client: 'Vaxu Anatomy', kind: 'Explainer short', category: 'Marketing', year: 2026, media: v('reel-muscle-explainer'), desc: 'An anatomy explainer short with the galaxy mascot, made for organic reach.', stats: [], reel: true, published: true },
+    { id: 'this-habit', title: 'This Habit', client: 'Vaxu Anatomy', kind: 'YouTube Short', category: 'Video', year: 2026, media: v('reel-testosterone'), desc: 'A curiosity-led YouTube Short told by the mascot.', stats: [], reel: true, published: true },
+    { id: 'plank', title: '1 Minute Plank', client: 'Vaxu Anatomy', kind: 'YouTube explainer', category: 'Video', year: 2026, media: { ...v('yt-plank'), landscape: true }, desc: 'A 16:9 motion-graphics explainer: what one minute of plank does to your body.', stats: [], reel: false, published: true },
+    { id: 'platform-reveal', title: 'Platform reveal', client: 'Bitronix AI', kind: '3D product shot', category: 'Web', year: 2026, media: v('shot-laptop'), desc: 'A 3D laptop shot revealing the product dashboard, used for the launch landing page.', stats: [], reel: true, published: true },
+    { id: 'app-in-hand', title: 'App in hand', client: 'Bitronix AI', kind: 'App promo ad', category: 'Marketing', year: 2026, media: v('shot-mobile'), desc: 'App-promo motion for paid social, with the product in the centre of the frame.', stats: [], reel: true, published: true },
+    { id: 'digital-gold', title: 'Digital gold', client: 'Bitronix AI', kind: '3D visual', category: 'Design', year: 2026, media: v('shot-gold'), desc: 'Premium 3D material work for brand visuals.', stats: [], reel: false, published: true },
+    { id: 'on-chain', title: 'On-chain', client: 'Bitronix AI', kind: '3D explainer shot', category: 'Design', year: 2026, media: v('shot-blockchain'), desc: 'An abstract tech idea shown in one clear frame.', stats: [], reel: false, published: true },
+  ],
+  process: [
+    { title: 'Strategy', text: 'Audience, offer and the one message to lead with.' },
+    { title: 'Shoot & create', text: 'Video, 3D and design production in-house.' },
+    { title: 'Edit & craft', text: 'Motion, captions, sound and colour.' },
+    { title: 'Launch & ads', text: 'Meta, Google and YouTube campaigns go live.' },
+    { title: 'Results', text: 'We track, learn and scale what works.' },
+  ],
+  results: [],
+  testimonials: [],
+  sites: [
+    { name: 'Aurum Jewellers', type: 'E-commerce', url: '', image: '', theme: 'gold', head: 'Crafted to be remembered.', published: true },
+    { name: 'Pulse Fitness', type: 'Business site', url: '', image: '', theme: 'lime', head: 'Train louder.', published: true },
+    { name: 'Nori Café', type: 'Landing page', url: '', image: '', theme: 'cream', head: 'Slow coffee, fast friends.', published: true },
+    { name: 'Verve Realty', type: '3D experience', url: '', image: '', theme: 'blue', head: 'Find your next address.', published: true },
+  ],
+  contact: { // title: *stars* set words in italics
+    title: 'Tell us about your brand.',
+    text: 'Send a WhatsApp message with your business name and what you want to grow. We reply the same working day.',
+  },
+  seo: {
+    title: 'WebAries | Video, Ads & Website Agency in Chandigarh',
+    description: 'WebAries is a creative digital growth agency in Chandigarh: reels and video production, Meta & Google ads, SEO and website development for brands.',
+    keywords: 'digital marketing agency Chandigarh, video editing agency, reels production, Meta ads, Google ads, SEO Chandigarh, website development Chandigarh, web design Mohali, branding agency',
+    baseUrl: 'http://localhost:5173',
+    ogImage: '/img/og.jpg',
+    twitter: '',
+    gscVerification: '',
+    bingVerification: '',
+    ga4: '',
+    index: true,
+    businessType: 'ProfessionalService',
+    priceRange: '₹₹',
+    areaServed: 'Chandigarh, Mohali, Panchkula, India',
+  },
+};

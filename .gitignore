@@ -1,0 +1,25 @@
+# Secrets: the admin password and session secret live here, created on first run
+.env
+.env.*
+# admin login data (password hash) and automatic content backups
+data/auth.json
+data/backups/
+
+# installed packages: run `npm install` after cloning
+node_modules/
+
+# raw Flow clips and stills (the finished films are in public/uploads)
+flow-raw/
+# screen recording of another site, used only as a design reference
+reference webstie/
+
+# local tool settings
+.mcp.json
+.claude/settings.local.json
+_incoming-*
+
+# system files
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log

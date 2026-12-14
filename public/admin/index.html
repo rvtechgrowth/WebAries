@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>WebAries Studio · Admin</title>
+<link rel="icon" href="/img/favicon.png" type="image/png">
+<link rel="stylesheet" href="/fonts/archivo.css">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i class="g1"></i><i class="g2"></i><i class="g3"></i></div>
+
+<!-- sign in -->
+<main class="login" id="login" hidden>
+  <form class="login-card" id="login-form">
+    <img class="login-mark" src="/img/logo-mark.webp" alt="">
+    <h1>WebAries Studio</h1>
+    <p>Sign in to edit your website.</p>
+    <label class="fld"><span>Password</span><input type="password" name="password" autocomplete="current-password" required autofocus></label>
+    <p class="login-err" role="alert"></p>
+    <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+    <p class="login-help">First time? The password is in the <code>.env</code> file in your website folder (ADMIN_PASSWORD). Change it in Settings after you sign in.</p>
+  </form>
+</main>
+
+<!-- app -->
+<div class="app" id="app" hidden>
+  <aside class="side">
+    <a class="side-brand" href="#dashboard"><img src="/img/logo-mark.webp" alt=""><span><b>Web<em>aries</em></b><small>Studio</small></span></a>
+    <nav class="side-nav" id="side-nav" aria-label="Sections"></nav>
+    <div class="side-foot">
+      <a class="side-link" href="/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span>View website</span></a>
+      <button class="side-link" id="logout" type="button"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg><span>Sign out</span></button>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <button class="top-menu" id="top-menu" type="button" aria-label="Open sections"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg></button>
+      <div class="top-title"><h1 id="page-title">Dashboard</h1><p id="page-sub"></p></div>
+      <div class="top-actions">
+        <span class="save-state" id="save-state">All changes saved</span>
+        <button class="btn btn-ghost" id="discard" type="button" disabled>Discard</button>
+        <button class="btn btn-primary" id="save" type="button" disabled><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><span>Save changes</span></button>
+      </div>
+    </header>
+    <section class="view" id="view" tabindex="-1"></section>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="picker" id="picker" hidden>
+  <div class="picker-card" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+    <header><h2 id="picker-title">Media library</h2><button class="icon-btn" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="picker-grid"></div>
+  </div>
+</div>
+<script type="module" src="/admin/admin.js"></script>
+</body>
+</html>

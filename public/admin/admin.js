@@ -397,6 +397,7 @@ function renderDashboard() {
   const c = content, checks = seoChecks(), done = checks.filter((x) => x[0]).length;
   const stat = (n, label, go) => h('button', { type: 'button', class: 'stat', onclick: () => (location.hash = go) }, h('b', {}, String(n)), h('span', {}, label));
   return [
+    me.readOnly ? panel('This is the live site: saving is off here', me.note) : null,
     h('div', { class: 'hello' }, h('div', {}, h('h2', {}, 'Your website, in one place.'), h('p', {}, 'Change the hero video, add projects and reels, update contact details and tune SEO. Press Save changes and the live site updates at once.')),
       h('div', { class: 'links' }, h('a', { class: 'btn btn-primary', href: '/', target: '_blank', rel: 'noopener' }, icon('ext'), 'Open website'), h('a', { class: 'btn btn-ghost', href: '#work' }, icon('plus'), 'Add a project'))),
     h('div', { class: 'stats' },
@@ -404,7 +405,7 @@ function renderDashboard() {
       stat(c.services.length, 'Services', 'services'), stat(c.sites.filter((s) => s.published).length, 'Websites shown', 'sites'),
       stat(c.results.length, 'Results', 'results'), stat(c.testimonials.length, 'Testimonials', 'testimonials')),
     panel(`Launch checklist · ${done}/${checks.length}`, 'Each open item makes the site stronger on Google or more convincing to clients. Click one to fix it.', h('div', { class: 'checks' }, checks.map((x) => checkRow(x)))),
-    me.ffmpeg ? null : panel('Video processing is off', 'ffmpeg was not found on this computer, so videos are stored exactly as uploaded. Install ffmpeg to get web-optimised videos, posters and the scroll-ready hero video.'),
+    me.ffmpeg || me.readOnly ? null : panel('Video processing is off', 'ffmpeg was not found on this computer, so videos are stored exactly as uploaded. Install ffmpeg to get web-optimised videos, posters and the scroll-ready hero video.'),
   ];
 }
 
@@ -537,7 +538,10 @@ async function save() {
   catch (err) { toast(err.message, true); markDirty(); }
 }
 
-function showLogin() { $('#app').hidden = true; $('#login').hidden = false; $('#login input').focus(); }
+function showLogin() {
+  $('#app').hidden = true; $('#login').hidden = false; $('#login input').focus();
+  if (me && me.canSignIn === false) $('.login-err').textContent = 'Sign-in is not set up on this server yet. Add ADMIN_PASSWORD and SESSION_SECRET in Vercel, under Settings, Environment Variables, then redeploy.';
+}
 async function start() {
   content = await api('/content'); saved = JSON.stringify(content);
   $('#login').hidden = true; $('#app').hidden = false;

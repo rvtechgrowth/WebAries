@@ -1,8 +1,8 @@
 import express from 'express';
 import multer from 'multer';
 import path from 'node:path';
-import { getContent, saveContent, listBackups, restoreBackup } from './src/store.js';
-import { login, logout, isAuthed, requireAuth, changePassword, PORT } from './src/auth.js';
+import { getContent, saveContent, listBackups, restoreBackup, READ_ONLY_NOTE } from './src/store.js';
+import { login, logout, isAuthed, requireAuth, changePassword, PORT, READ_ONLY, CAN_SIGN_IN } from './src/auth.js';
 import { processUpload, listMedia, deleteMedia, safeName, UPLOADS, hasFfmpeg } from './src/media.js';
 import { renderHome, renderSitemap, renderRobots } from './src/render.js';
 
@@ -29,10 +29,12 @@ app.use(express.static('public', { index: false, maxAge: 0 })); // ETag revalida
 app.get(['/admin', '/admin/'], (_req, res) => res.sendFile(path.resolve('public/admin/index.html')));
 app.post('/api/admin/login', login);
 app.post('/api/admin/logout', logout);
-app.get('/api/admin/me', (req, res) => res.json({ authed: !!isAuthed(req), ffmpeg: hasFfmpeg }));
+app.get('/api/admin/me', (req, res) => res.json({ authed: !!isAuthed(req), ffmpeg: hasFfmpeg, readOnly: READ_ONLY, canSignIn: CAN_SIGN_IN, note: READ_ONLY ? READ_ONLY_NOTE : '' }));
 
 const api = express.Router();
 api.use(requireAuth);
+// Vercel: the server's files are read-only, so anything that writes is refused with a clear note
+if (READ_ONLY) api.use((req, res, next) => (req.method === 'GET' || req.path === '/password' ? next() : res.status(400).json({ error: READ_ONLY_NOTE })));
 api.get('/content', (_req, res) => res.json(getContent()));
 api.put('/content', (req, res) => { try { res.json(saveContent(req.body)); } catch (err) { res.status(400).json({ error: err.message }); } });
 api.get('/backups', (_req, res) => res.json(listBackups()));
@@ -42,7 +44,8 @@ api.get('/media', (_req, res) => res.json(listMedia()));
 api.delete('/media/:name', (req, res) => { try { deleteMedia(req.params.name); res.json({ ok: true }); } catch (err) { res.status(400).json({ error: err.message }); } });
 
 const upload = multer({
-  storage: multer.diskStorage({ destination: UPLOADS, filename: (_req, f, cb) => cb(null, safeName(f.originalname)) }),
+  // a function, not a path: multer would otherwise create the folder at start-up, which fails on Vercel
+  storage: multer.diskStorage({ destination: (_req, _f, cb) => cb(null, UPLOADS), filename: (_req, f, cb) => cb(null, safeName(f.originalname)) }),
   limits: { fileSize: 600 * 1024 * 1024 },
   fileFilter: (_req, f, cb) => cb(null, /^(image|video)\//.test(f.mimetype)),
 });
@@ -54,5 +57,14 @@ api.post('/upload', upload.single('file'), async (req, res) => {
 app.use('/api/admin', api);
 
 app.use((_req, res) => res.status(404).type('html').send('<!doctype html><meta name="viewport" content="width=device-width"><title>Page not found | WebAries</title><body style="font-family:system-ui;background:#F5F2EC;color:#0C1326;display:grid;place-items:center;height:100vh;margin:0"><p>This page does not exist. <a style="color:#2A5BFF" href="/">Go to the WebAries home page</a></p>'));
+// last resort: log the error and answer, so one bad request never leaves the server stuck
+app.use((err, req, res, _next) => {
+  console.error(err);
+  if (res.headersSent) return;
+  if (req.path.startsWith('/api/')) return res.status(500).json({ error: 'Something went wrong on the server.' });
+  res.status(500).type('html').send('<!doctype html><title>WebAries</title><p style="font-family:system-ui">Something went wrong. Please refresh the page.</p>');
+});
 
-app.listen(PORT, '127.0.0.1', () => console.log(`WebAries running at http://localhost:${PORT}  (admin: http://localhost:${PORT}/admin)`));
+// Vercel runs the exported app as a function; on your computer it listens on a port
+export default app;
+if (!process.env.VERCEL) app.listen(PORT, '127.0.0.1', () => console.log(`WebAries running at http://localhost:${PORT}  (admin: http://localhost:${PORT}/admin)`));

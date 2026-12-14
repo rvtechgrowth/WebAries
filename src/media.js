@@ -3,9 +3,9 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 
 export const UPLOADS = path.resolve('public', 'uploads');
-fs.mkdirSync(UPLOADS, { recursive: true });
+if (!process.env.VERCEL) fs.mkdirSync(UPLOADS, { recursive: true }); // Vercel: read-only, its CDN serves public/
 
-const hasFfmpeg = (() => { try { return spawnSync('ffmpeg', ['-version'], { windowsHide: true }).status === 0; } catch { return false; } })();
+const hasFfmpeg = !process.env.VERCEL && (() => { try { return spawnSync('ffmpeg', ['-version'], { windowsHide: true }).status === 0; } catch { return false; } })();
 
 function run(args) {
   return new Promise((resolve, reject) => {
@@ -85,6 +85,7 @@ export async function makePhoneScrub(inp, base) {
 }
 
 export function listMedia() {
+  if (!fs.existsSync(UPLOADS)) return [];
   return fs.readdirSync(UPLOADS).filter((f) => !f.startsWith('.')).map((f) => {
     const st = fs.statSync(path.join(UPLOADS, f));
     return { name: f, url: `/uploads/${f}`, size: st.size, time: st.mtimeMs, type: /\.(mp4|webm|mov)$/i.test(f) ? 'video' : 'image' };

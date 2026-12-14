@@ -50,8 +50,16 @@ function media(m, { cls = '', alt = '', lazy = true, autoplay = false } = {}) {
 }
 
 /* ---------- head / SEO ---------- */
+// The site's address for canonical, share and sitemap links: the one set in the admin,
+// or, while that is still localhost, the live Vercel address the site is served from.
+function siteBase(c) {
+  const set = (c.seo.baseUrl || '').replace(/\/$/, '');
+  const live = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  return live && (!set || /localhost|127\.0\.0\.1/.test(set)) ? `https://${live}` : set;
+}
+
 function head(c) {
-  const s = c.seo, site = c.site, base = s.baseUrl || '';
+  const s = c.seo, site = c.site, base = siteBase(c);
   const og = abs(base, s.ogImage);
   const socials = Object.values(site.socials || {}).filter(Boolean);
   const work = c.work.filter((w) => w.published);
@@ -352,7 +360,7 @@ ${sites.length ? `<section id="sites" class="sites">
 }
 
 export function renderSitemap(c) {
-  const base = (c.seo.baseUrl || '').replace(/\/$/, '');
+  const base = siteBase(c);
   const today = new Date().toISOString().slice(0, 10);
   const vids = c.work.filter((w) => w.published && w.media?.type === 'video' && w.media.src).map((w) => `
     <video:video><video:thumbnail_loc>${e(abs(base, w.media.poster))}</video:thumbnail_loc><video:title>${e(w.title)}</video:title><video:description>${e(w.desc)}</video:description><video:content_loc>${e(abs(base, w.media.src))}</video:content_loc></video:video>`).join('');
@@ -364,7 +372,7 @@ export function renderSitemap(c) {
 }
 
 export function renderRobots(c) {
-  const base = (c.seo.baseUrl || '').replace(/\/$/, '');
+  const base = siteBase(c);
   return c.seo.index === false ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n\nSitemap: ${base}/sitemap.xml\n`;
 }
 

@@ -197,6 +197,84 @@ function wordTexture(word, color = '#FF6B1A') {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
+/* 3D words in the site's own font: draw the word, trace its outline, extrude it */
+function traceText(text, px = 200) {
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  const setFont = () => { g.font = `800 ${px}px "Mona Sans", system-ui, sans-serif`; if ('fontStretch' in g) g.fontStretch = 'semi-expanded'; if ('letterSpacing' in g) g.letterSpacing = `${-px * .012}px`; };
+  setFont();
+  const m = g.measureText(text), pad = 8;
+  const L = Math.ceil(m.actualBoundingBoxLeft), Rt = Math.ceil(m.actualBoundingBoxRight);
+  const A = Math.ceil(m.actualBoundingBoxAscent), D = Math.ceil(m.actualBoundingBoxDescent);
+  c.width = L + Rt + pad * 2; c.height = A + D + pad * 2;
+  setFont(); g.fillStyle = '#fff'; g.fillText(text, pad + L, pad + A);
+  const w = c.width, h = c.height, src = g.getImageData(0, 0, w, h).data;
+  const alpha = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) alpha[i] = src[i * 4 + 3];
+  const unit = 1 / (m.actualBoundingBoxAscent || px * .72); // 1 unit = the height of a capital
+  const loops = traceLoops(alpha, w, h).map((l) => simplify(l, .45).map(([x, y]) => new THREE.Vector2((x - pad - L) * unit, -(y - pad - A) * unit)));
+  // even-odd nesting: a loop inside another one is a hole (the counters of O, A, R, B)
+  const inside = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
+  const depth = loops.map((l, i) => loops.reduce((n, o, j) => n + (i !== j && inside(l[0], o) ? 1 : 0), 0));
+  const shapes = [];
+  loops.forEach((l, i) => { if (depth[i] % 2 === 0) { const s = new THREE.Shape(l); s.src = l; shapes.push(s); } });
+  loops.forEach((l, i) => { if (depth[i] % 2) { const host = shapes.find((s) => inside(l[0], s.src)); host && host.holes.push(new THREE.Path(l)); } });
+  return { shapes, advance: m.width * unit };
+}
+function traceLoops(a, w, h, T = 128) {
+  const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : a[y * w + x]);
+  const W1 = w + 2, pts = new Map(), adj = new Map();
+  const hid = (x, y) => ((y + 1) * W1 + x + 1) * 2, vid = (x, y) => ((y + 1) * W1 + x + 1) * 2 + 1;
+  const pt = (id, x0, y0, x1, y1) => { if (!pts.has(id)) { const p = at(x0, y0), q = at(x1, y1), f = (T - p) / (q - p); pts.set(id, [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f]); } return id; };
+  const link = (p, q) => { (adj.get(p) || adj.set(p, []).get(p)).push(q); (adj.get(q) || adj.set(q, []).get(q)).push(p); };
+  for (let y = -1; y < h; y++) for (let x = -1; x < w; x++) {
+    const code = (at(x, y) >= T ? 8 : 0) | (at(x + 1, y) >= T ? 4 : 0) | (at(x + 1, y + 1) >= T ? 2 : 0) | (at(x, y + 1) >= T ? 1 : 0);
+    if (!code || code === 15) continue;
+    const Tp = () => pt(hid(x, y), x, y, x + 1, y), Bp = () => pt(hid(x, y + 1), x, y + 1, x + 1, y + 1);
+    const Lp = () => pt(vid(x, y), x, y, x, y + 1), Rp = () => pt(vid(x + 1, y), x + 1, y, x + 1, y + 1);
+    switch (code) {
+      case 1: case 14: link(Lp(), Bp()); break;
+      case 2: case 13: link(Bp(), Rp()); break;
+      case 3: case 12: link(Lp(), Rp()); break;
+      case 4: case 11: link(Tp(), Rp()); break;
+      case 6: case 9: link(Tp(), Bp()); break;
+      case 7: case 8: link(Lp(), Tp()); break;
+      default: { // saddles: the average of the four corners decides which way they join
+        const mid = (at(x, y) + at(x + 1, y) + at(x + 1, y + 1) + at(x, y + 1)) / 4 >= T;
+        if ((code === 5) === mid) { link(Lp(), Tp()); link(Bp(), Rp()); } else { link(Tp(), Rp()); link(Lp(), Bp()); }
+      }
+    }
+  }
+  const loops = [], seen = new Set();
+  for (const start of adj.keys()) {
+    if (seen.has(start)) continue;
+    const loop = []; let prev = -1, cur = start;
+    while (cur !== undefined && !seen.has(cur)) { seen.add(cur); loop.push(pts.get(cur)); const nb = adj.get(cur); const nx = nb[0] !== prev ? nb[0] : nb[1]; prev = cur; cur = nx; }
+    if (loop.length > 12) loops.push(loop);
+  }
+  return loops;
+}
+function simplify(p, eps) {
+  const n = p.length, out = [];
+  const rdp = (i0, i1) => {
+    const [ax, ay] = p[i0 % n], [bx, by] = p[i1 % n], dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1e-9;
+    let md = 0, mi = -1;
+    for (let i = i0 + 1; i < i1; i++) { const [x, y] = p[i % n], d = Math.abs((x - ax) * dy - (y - ay) * dx) / len; if (d > md) { md = d; mi = i; } }
+    if (md > eps) { rdp(i0, mi); rdp(mi, i1); } else out.push(p[i0 % n]);
+  };
+  rdp(0, n >> 1); rdp(n >> 1, n);
+  return out;
+}
+function word3D(text, cap, side, height) {
+  const { shapes, advance } = traceText(text);
+  const geo = new THREE.ExtrudeGeometry(shapes, { depth: .26, bevelEnabled: true, bevelThickness: .05, bevelSize: .022, bevelSegments: 3, curveSegments: 1 });
+  geo.computeBoundingBox(); const bb = geo.boundingBox;
+  geo.translate(-(bb.min.x + bb.max.x) / 2, -(bb.min.y + bb.max.y) / 2, -bb.max.z);
+  const face = new THREE.MeshPhysicalMaterial({ color: cap, roughness: .26, metalness: .08, clearcoat: 1, clearcoatRoughness: .1, envMapIntensity: .9 });
+  const sides = new THREE.MeshPhysicalMaterial({ color: side, roughness: .38, metalness: .15, clearcoat: .6, envMapIntensity: .7 });
+  const m = new THREE.Mesh(geo, [face, sides]); m.scale.setScalar(height);
+  m.userData.width = (bb.max.x - bb.min.x) * height; m.userData.advance = advance * height;
+  return m;
+}
+
 export function createTunnel(canvas, work, hooks = {}) {
   const renderer = makeRenderer(canvas);
   renderer.toneMappingExposure = .95;
@@ -209,7 +287,7 @@ export function createTunnel(canvas, work, hooks = {}) {
   scene.add(new THREE.HemisphereLight(0xfff4ea, 0x9a8f84, .95));
   const camLight = new THREE.PointLight(0xffffff, 40, 22, 1.5); scene.add(camLight);
 
-  const R = 4.4;
+  const R = 4.4, lift0 = new THREE.Vector3(0, -.9, 0); // the camera rides a little below the tunnel's centre line
   const curve = new THREE.CatmullRomCurve3([
     [0, 0, 8], [0, 0, -10], [1.8, .2, -32], [-1.6, 0, -56], [2, .3, -80], [-1.4, 0, -104], [1, .1, -126], [0, 0, -146], [0, 0, -166],
   ].map((p) => new THREE.Vector3(...p)), false, 'catmullrom', .5);
@@ -292,6 +370,22 @@ export function createTunnel(canvas, work, hooks = {}) {
   }
   build(work);
 
+  /* GROW WITH US: waits in the tunnel's exit at the end of the ride, turning slowly */
+  const title = new THREE.Group(); title.visible = false; scene.add(title);
+  const titleMats = [];
+  title.position.copy(curve.getPointAt(1)).add(new THREE.Vector3(0, -.45, 0));
+  title.lookAt(curve.getPointAt(.945).add(lift0)); // face the visitor's last stop
+  (document.fonts?.load('800 200px "Mona Sans"') || Promise.resolve()).catch(() => {}).then(() => {
+    const grow = word3D('GROW', ORANGE, 0xc4470f, 1.35);
+    const withUs = word3D('WITH US', 0x13204a, 0x34467a, .52);
+    grow.position.y = .5; withUs.position.y = -.75;
+    // no fog and softer reflections on the words, so the brand orange and navy stay rich
+    [grow, withUs].forEach((m, i) => { m.userData.lag = i * .45; m.material.forEach((x) => { x.transparent = true; x.fog = false; x.envMapIntensity *= .55; x.clearcoat *= .6; titleMats.push(x); }); title.add(m); });
+  });
+  // a gentle sway, and every nine seconds one smooth full turn (WITH US follows a beat later)
+  const turn = (time, lag) => { const ph = ((time - lag) % 9 + 9) % 9 / 9; return Math.sin(time * .55 - lag) * .3 + smooth(clamp((ph - .72) / .28)) * Math.PI * 2; };
+  const clock = new THREE.Clock();
+
   /* state */
   const st = { p: 0, sp: 0, visible: false, mx: 0, my: 0, current: -1 };
   addEventListener('pointermove', (e) => { st.mx = e.clientX / innerWidth * 2 - 1; st.my = e.clientY / innerHeight * 2 - 1; });
@@ -312,7 +406,7 @@ export function createTunnel(canvas, work, hooks = {}) {
     canvas.style.cursor = ray.intersectObjects(frameMeshes).length ? 'pointer' : 'default';
   });
 
-  const look = new THREE.Vector3(), lift = new THREE.Vector3(0, -.9, 0);
+  const look = new THREE.Vector3(), lift = lift0;
   (function loop() {
     requestAnimationFrame(loop);
     if (!st.visible) return;
@@ -323,6 +417,15 @@ export function createTunnel(canvas, work, hooks = {}) {
     look.copy(curve.getPointAt(Math.min(1, u + .03))).add(new THREE.Vector3(0, -.6, 0));
     camera.lookAt(look);
     camLight.position.copy(camera.position).add(new THREE.Vector3(0, 1, -3));
+    /* the words fade in as the exit comes into view, and shrink to fit narrow screens */
+    const show = smooth(clamp((st.sp - .8) / .14)), time = clock.getElapsedTime();
+    title.visible = show > .01 && titleMats.length > 0;
+    if (title.visible) {
+      titleMats.forEach((m) => (m.opacity = show));
+      title.children.forEach((m) => (m.rotation.y = turn(time, m.userData.lag)));
+      const gw = title.children[0].userData.width, seen = 2 * camera.position.distanceTo(title.position) * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect;
+      title.scale.setScalar((.92 + show * .08) * Math.min(1, .8 * seen / gw));
+    }
     /* play only the frames near the camera; report the one in view */
     let best = -1, bestD = 1e9;
     frameMeshes.forEach((f, i) => {
